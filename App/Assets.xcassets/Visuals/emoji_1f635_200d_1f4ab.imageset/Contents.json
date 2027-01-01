@@ -1,0 +1,15 @@
+{
+  "images": [
+    {
+      "filename": "emoji_1f635_200d_1f4ab.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true
+  }
+}

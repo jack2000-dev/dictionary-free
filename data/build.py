@@ -428,6 +428,8 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
         f"{len(order)} words, {size / 1e6:.1f} MB, {len(simple_words)} in Simple Wiktionary, "
         f"{len(wiktionary_words)} in Wiktionary, {len(offensive)} offensive, {len(drawings)} drawings"
     )
+    # For review: correct mistakes in sensitive_overrides.csv.
+    print("Offensive:", "; ".join(sorted(offensive)))
 
 
 def main(arguments=None):

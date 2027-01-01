@@ -1,0 +1,222 @@
+# Words that never show a Wikipedia photo, although their noun topic allows one.
+# One word per line, spelled as in WordNet.
+
+# Sexual items, underwear and nudity
+adult toy
+aphrodisiac
+athletic supporter
+bandeau
+bikini
+bikini pants
+body stocking
+boob tube
+bra
+brassiere
+breast implant
+bustier
+cervical cap
+condom
+contraceptive
+contraceptive device
+contraceptive diaphragm
+corselet
+diaphragm
+dildo
+drawers
+erection ring
+falsie
+female
+fig leaf
+foundation garment
+G-string
+garter belt
+intimate apparel
+intrauterine device
+IUD
+jockstrap
+lingerie
+male
+massage parlor
+nipple shield
+nude
+nude painting
+nude sculpture
+nude statue
+pantie
+panty
+pessary
+rubber
+santorum
+scanty
+sex hormone
+sex toy
+smut
+sperm bank
+spermatocide
+spermicide
+step-in
+stripper
+suspender belt
+suspensor
+suspensory
+teddy
+tension ring
+thong
+tighty whitey
+two-piece
+underclothes
+underclothing
+underdrawers
+undergarment
+underpants
+underwear
+undies
+vibrator
+
+# Brothels
+bagnio
+bawdyhouse
+bordello
+brothel
+cathouse
+harem
+house of ill repute
+house of prostitution
+seraglio
+sporting house
+
+# Body waste and medical images
+artificial joint
+barf
+bedpan
+body waste
+botfly
+C. trachomatis
+Chlamydia trachomatis
+chorion
+chorionic villus
+colonoscope
+colposcope
+cow pie
+cowpie
+crab louse
+crapper
+dog do
+dog turd
+doggy do
+douche
+douche bag
+droppings
+dung
+excrement
+excreta
+excretory product
+faecal matter
+faecalith
+faeces
+fecal matter
+fecalith
+feces
+gonococcus
+herpes simplex 2
+HS2
+HSV-2
+HSV-II
+human papilloma virus
+hysterosalpingogram
+Kotex
+maggot
+mammogram
+meconium
+melaena
+melena
+menstruum
+Neisseria gonorrhoeae
+Phthirius pubis
+proctoscope
+Pthirus pubis
+pubic louse
+sanitary napkin
+sanitary towel
+stercolith
+suppository
+surgical seam
+Tampax
+tampon
+tapeworm
+teras
+urinal
+urinary calculus
+urine
+urolith
+vaginal discharge
+vaginoscope
+vernix
+vernix caseosa
+vomit
+vomitus
+wound tumor virus
+
+# Death, abortion, execution and torture
+abattoir
+aborticide
+abortifacient
+abortion pill
+abortion-inducing drug
+abortus
+burial chamber
+butchery
+carcase
+carcass
+cat-o'-nine-tails
+charnel
+charnel house
+concentration camp
+conceptus
+dead room
+death camp
+death chair
+death chamber
+death house
+death mask
+death seat
+electric chair
+embryo
+fetus
+flagellum
+foetus
+gallous
+gallows
+gallows tree
+gallows-tree
+garotte
+garrote
+garrotte
+gas chamber
+gibbet
+halter
+hangman's halter
+hangman's rope
+hempen necktie
+hot seat
+instrument of execution
+instrument of torture
+iron boot
+iron heel
+iron maiden
+knout
+morgue
+mortuary
+noose
+ossuary
+pillory
+rack
+roadkill
+scourge
+slaughterhouse
+slave ship
+stocks
+the boot
+thumbscrew
+torture chamber
+whipping post
