@@ -1,0 +1,4 @@
+:root { color-scheme: light dark; }
+body { font: 17px/1.6 -apple-system, system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; color: light-dark(#1c1c1e, #ececec); background: light-dark(#fff, #121214); }
+h1, h2 { font-family: ui-serif, Georgia, serif; font-weight: 500; border-bottom: 1px solid light-dark(#ccc, #444); padding-bottom: .25rem; }
+a { color: light-dark(#3366cc, #88a3e8); }

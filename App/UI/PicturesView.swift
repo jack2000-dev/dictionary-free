@@ -1,0 +1,93 @@
+import SwiftUI
+
+struct PicturesView: View {
+    private static let service = PhotoService()
+
+    let word: String
+    let allowsPhoto: Bool
+
+    @State private var result: PhotoResult?
+    @State private var isLoading = false
+
+    var body: some View {
+        SectionHeading("Pictures")
+        if allowsPhoto {
+            wikipediaPhoto
+        }
+        Link("Find pictures on Google", destination: googleURL)
+            .frame(minHeight: 44)
+    }
+
+    @ViewBuilder private var wikipediaPhoto: some View {
+        switch result {
+        case nil where isLoading:
+            ProgressView()
+                .frame(minHeight: 44)
+        case nil:
+            loadButton("Show photo from Wikipedia")
+        case .photo(let photo):
+            AsyncImage(url: photo.imageURL) { phase in
+                if let image = phase.image {
+                    PhotoView(image: image, photo: photo, word: word)
+                } else if phase.error != nil {
+                    retryButton
+                } else {
+                    ProgressView()
+                        .frame(minHeight: 44)
+                }
+            }
+        case .some(.none):
+            Text("No photo found")
+                .foregroundStyle(.secondary)
+        case .failed:
+            retryButton
+        }
+    }
+
+    private var retryButton: some View { loadButton("No connection. Try again.") }
+
+    private func loadButton(_ title: String) -> some View {
+        Button(title) {
+            result = nil
+            isLoading = true
+            Task {
+                result = await Self.service.photo(for: word)
+                isLoading = false
+            }
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var googleURL: URL {
+        // Stricter than `URLComponents`, which leaves "+" as it is.
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let query = word.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        return URL(string: "https://www.google.com/search?tbm=isch&q=\(query)")!
+    }
+}
+
+private struct PhotoView: View {
+    let image: Image
+    let photo: WikiPhoto
+    let word: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 360)
+                .accessibilityLabel("Photo of \(word) from Wikipedia")
+            Group {
+                Text("Author: \(photo.author ?? "not stated")")
+                if let url = photo.licenseURL {
+                    Link("Licence: \(photo.license)", destination: url)
+                } else {
+                    Text("Licence: \(photo.license)")
+                }
+                Link("Wikipedia page", destination: photo.pageURL)
+            }
+            .font(.footnote)
+        }
+    }
+}

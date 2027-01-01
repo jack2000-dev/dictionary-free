@@ -27,5 +27,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view data-v1 >/dev/null 2>&1 || gh release create data-v1 --latest=false \
-            --title "Dictionary data v1" --notes "Dictionary database, CC BY-SA 4.0. Credits: DATA_LICENSE.md"
-          gh release upload data-v1 dictionary.sqlite --clobber
+            --title "Dictionary data v1" --notes-file DATA_LICENSE.md
+          gh release upload data-v1 dictionary.sqlite DATA_LICENSE.md --clobber
