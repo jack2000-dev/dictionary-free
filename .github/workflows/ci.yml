@@ -4,8 +4,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      device:
+        description: Simulator. iPhone 17 Pro Max gives the 6.9-inch App Store screenshots.
+        default: iPhone 17
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.device }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -15,6 +19,7 @@ jobs:
     timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVICE: ${{ inputs.device || 'iPhone 17' }}
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
@@ -24,7 +29,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project DictionaryFree.xcodeproj -scheme DictionaryFree \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -destination "platform=iOS Simulator,name=$DEVICE,OS=26.5" \
             -derivedDataPath build/dd -resultBundlePath build/Test.xcresult \
             -parallel-testing-enabled NO | tee build-test.log | xcbeautify --renderer github-actions
       - name: Export screenshots

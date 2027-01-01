@@ -95,7 +95,9 @@ private let hasFullDictionary = wordCount >= 125_000
         #expect(wordCount > 0)
         for id in 0..<wordCount {
             let entry = try await store.entry(id: id)
-            #expect(entry.full?.isEmpty == false, "Entry \(id) has no definition")
+            // Grammar words such as "the" have only simple meanings.
+            #expect((entry.full ?? []).isEmpty == false || (entry.simple ?? []).isEmpty == false,
+                    "Entry \(id) has no meaning")
         }
         for id in [-1, wordCount, wordCount + 64] {
             await #expect(throws: DictionaryError.self) { try await store.entry(id: id) }
