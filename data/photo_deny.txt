@@ -6,71 +6,152 @@ adult toy
 aphrodisiac
 athletic supporter
 bandeau
+bathing costume
+bathing suit
+bathing trunks
 bikini
 bikini pants
+birth control device
+birth control pill
+bloomers
 body stocking
+body suit
 boob tube
+boxers
+boxershorts
 bra
 brassiere
 breast implant
+briefs
 bustier
+BVD
+BVD's
+cabaret
+camisole
+cat suit
 cervical cap
+chemise
+codpiece
+concrete vibrator
 condom
 contraceptive
 contraceptive device
 contraceptive diaphragm
+contraceptive pill
 corselet
+corset
+corslet
+croupe
+decolletage
 diaphragm
 dildo
 drawers
+dug
 erection ring
 falsie
 female
 fig leaf
+fishnet stockings
 foundation garment
 G-string
+garter
 garter belt
+half-slip
+hareem
+hindquarter
+hindquarters
+hosiery
+India rubber
+instagay
 intimate apparel
 intrauterine device
 IUD
+Jockey shorts
 jockstrap
+knickers
+leotard
+leotards
 lingerie
+loin
+loincloth
+long johns
+long underwear
+maillot
 male
 massage parlor
+morning-after pill
+negligee
+night-robe
+nightdress
+nightgown
+nightie
 nipple shield
 nude
 nude painting
 nude sculpture
 nude statue
+nylon stocking
+nylons
+oral contraceptive
+oral contraceptive pill
 pantie
 panty
+panty girdle
+pantyhose
 pessary
+petticoat
+prophylactic device
+rayon stocking
+rayons
 rubber
+rump
 santorum
 scanty
+serail
 sex hormone
 sex toy
+silk stocking
+singlet
+skivvies
+slave market
 smut
 sperm bank
 spermatocide
 spermicide
+squirter
+stays
 step-in
+stocking
 stripper
 suspender belt
 suspensor
 suspensory
+suspensory bandage
+swimming costume
+swimming trunks
+swimsuit
+swimwear
+tank suit
 teddy
 tension ring
 thong
+tights
 tighty whitey
 two-piece
+udder
+underbodice
 underclothes
 underclothing
 underdrawers
 undergarment
 underpants
+undershirt
+underskirt
 underwear
 undies
+union suit
+unitard
+unmentionable
 vibrator
 
 # Brothels
@@ -91,16 +172,25 @@ barf
 bedpan
 body waste
 botfly
+buffalo chip
 C. trachomatis
+cestode
+chamberpot
 Chlamydia trachomatis
 chorion
 chorionic villus
 colonoscope
 colposcope
+commode
+coprolith
+cow chip
+cow dung
 cow pie
 cowpie
 crab louse
 crapper
+crock
+Dermatobia hominis
 dog do
 dog turd
 doggy do
@@ -108,6 +198,7 @@ douche
 douche bag
 droppings
 dung
+echinococcus
 excrement
 excreta
 excretory product
@@ -117,14 +208,23 @@ faeces
 fecal matter
 fecalith
 feces
+fecula
+flush toilet
 gonococcus
+guano
 herpes simplex 2
+horse botfly
 HS2
 HSV-2
 HSV-II
+human botfly
 human papilloma virus
+human waste
 hysterosalpingogram
+kidney stone
 Kotex
+latrine
+louse
 maggot
 mammogram
 meconium
@@ -132,12 +232,23 @@ melaena
 melena
 menstruum
 Neisseria gonorrhoeae
+nephrolith
+ordure
+pee
 Phthirius pubis
+piddle
+pigeon droppings
+poop
+potty
+potty chair
+potty seat
 proctoscope
 Pthirus pubis
 pubic louse
+renal calculus
 sanitary napkin
 sanitary towel
+sheep botfly
 stercolith
 suppository
 surgical seam
@@ -145,6 +256,9 @@ Tampax
 tampon
 tapeworm
 teras
+thunder mug
+toilet
+toilet bowl
 urinal
 urinary calculus
 urine
@@ -155,6 +269,7 @@ vernix
 vernix caseosa
 vomit
 vomitus
+weewee
 wound tumor virus
 
 # Death, abortion, execution and torture
@@ -164,24 +279,46 @@ abortifacient
 abortion pill
 abortion-inducing drug
 abortus
+ball and chain
+bier
+birch rod
+blastosphere
+blastula
 burial chamber
+burial garment
 butchery
+cangue
 carcase
 carcass
+casket
 cat-o'-nine-tails
+catafalque
+cerement
+chains
 charnel
 charnel house
+coffin
 concentration camp
 conceptus
+cremation chamber
+crematorium
+crematory
+crucifix
+cucking stool
 dead room
 death camp
 death chair
 death chamber
 death house
 death mask
+death row
 death seat
+ducking stool
 electric chair
 embryo
+fertilized egg
+ferule
+fetter
 fetus
 flagellum
 foetus
@@ -193,30 +330,68 @@ garotte
 garrote
 garrotte
 gas chamber
+gastrula
 gibbet
+gulag
 halter
+hanging
 hangman's halter
 hangman's rope
+hearse
 hempen necktie
+horsewhip
 hot seat
+hunting whip
 instrument of execution
+instrument of punishment
 instrument of torture
+internment camp
 iron boot
+iron collar
 iron heel
 iron maiden
+irons
 knout
+labor camp
+labour camp
+manacle
+mifepristone
 morgue
 mortuary
+morula
 noose
 ossuary
 pillory
+POW camp
+prison camp
+prisoner of war camp
 rack
 roadkill
+RU 486
+sarcophagus
+scaffold
 scourge
+shackle
 slaughterhouse
 slave ship
+slip noose
 stocks
+tawse
 the boot
 thumbscrew
 torture chamber
+tumbrel
+tumbril
+whip
 whipping post
+winding-clothes
+winding-sheet
+work camp
+
+# Symbols used by hate groups
+Confederate flag
+Stars and Bars
+tetraskele
+tetraskelion
+triskele
+triskelion

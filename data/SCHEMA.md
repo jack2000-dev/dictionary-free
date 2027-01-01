@@ -13,6 +13,8 @@ CREATE TABLE block(id INTEGER PRIMARY KEY, body BLOB NOT NULL);
 
 - `meta` keys: `schema_version` (`1`), `built_at` (ISO 8601 UTC), `word_count`, `source_oewn`, `source_simple`, `source_wiktionary`.
 - `word.flags`: bit 1 = offensive, bit 2 = photo allowed.
+- Words are every Open English WordNet entry, plus the grammar words in `data/grammar_words.csv` (`the`, `because`, `isn't`) that have a Simple Wiktionary meaning. Grammar words have no `p`.
+- Two words can share a key, such as `Polish` and `polish`, or `or` and `OR`.
 - Word IDs are contiguous, start at 0, and follow `(key, display)` order.
 - The entry for a word is element `id % 64` of block `id / 64`.
 - `block.body` is a raw deflate stream (Python `wbits=-15`) of a UTF-8 JSON array.
@@ -48,4 +50,4 @@ Empty fields are omitted, so every field is optional.
 | `o` | Origins |
 | `v` | Drawing asset name |
 
-Parts of speech: `noun`, `verb`, `adjective`, `adverb` in `p`; `m` may hold others, such as `preposition`.
+Parts of speech: `noun`, `verb`, `adjective`, `adverb` in `p`; `m` may also hold `preposition`, `conjunction`, `determiner`, `pronoun`, `interjection`, `contraction`, `abbreviation`, `phrase`, `symbol`, `prefix` and `suffix`.

@@ -21,7 +21,7 @@ actor DictionaryStore {
             ORDER BY display = ?2 DESC, rank DESC, id LIMIT \(limit)
             """)
         formMatches = try Statement(database, """
-            SELECT id, display, flags FROM form JOIN word ON id = word_id WHERE form.key = ?1
+            SELECT id, display, flags FROM form JOIN word ON id = word_id WHERE form.key = ?1 AND flags & 1 = 0
             ORDER BY rank DESC, id LIMIT \(limit)
             """)
         prefixMatches = try Statement(database, """
@@ -32,6 +32,7 @@ actor DictionaryStore {
     }
 
     /// Exact matches, then words that have `text` as a form, then words that start with it.
+    /// Offensive words appear only as exact matches.
     func search(_ text: String) throws -> [WordHit] {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = KeyNormalizer.key(text)

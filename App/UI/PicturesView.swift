@@ -7,6 +7,7 @@ struct PicturesView: View {
     let allowsPhoto: Bool
 
     @State private var result: PhotoResult?
+    @State private var image: UIImage?
     @State private var isLoading = false
 
     var body: some View {
@@ -26,32 +27,29 @@ struct PicturesView: View {
         case nil:
             loadButton("Show photo from Wikipedia")
         case .photo(let photo):
-            AsyncImage(url: photo.imageURL) { phase in
-                if let image = phase.image {
-                    PhotoView(image: image, photo: photo, word: word)
-                } else if phase.error != nil {
-                    retryButton
-                } else {
-                    ProgressView()
-                        .frame(minHeight: 44)
-                }
+            if let image {
+                PhotoView(image: Image(uiImage: image), photo: photo, word: word)
             }
         case .some(.none):
             Text("No photo found")
                 .foregroundStyle(.secondary)
         case .failed:
-            retryButton
+            loadButton("No connection. Try again.")
         }
     }
-
-    private var retryButton: some View { loadButton("No connection. Try again.") }
 
     private func loadButton(_ title: String) -> some View {
         Button(title) {
             result = nil
             isLoading = true
             Task {
-                result = await Self.service.photo(for: word)
+                var found = await Self.service.photo(for: word)
+                if case .photo(let photo) = found {
+                    // Not AsyncImage, because its session accepts cookies.
+                    image = await Self.service.imageData(for: photo).flatMap(UIImage.init)
+                    if image == nil { found = .failed }
+                }
+                result = found
                 isLoading = false
             }
         }
@@ -79,12 +77,13 @@ private struct PhotoView: View {
                 .frame(maxHeight: 360)
                 .accessibilityLabel("Photo of \(word) from Wikipedia")
             Group {
-                Text("Author: \(photo.author ?? "not stated")")
+                Text("Author: \(photo.author ?? "see photo source")")
                 if let url = photo.licenseURL {
                     Link("Licence: \(photo.license)", destination: url)
                 } else {
                     Text("Licence: \(photo.license)")
                 }
+                Link("Photo source", destination: photo.sourceURL)
                 Link("Wikipedia page", destination: photo.pageURL)
             }
             .font(.footnote)

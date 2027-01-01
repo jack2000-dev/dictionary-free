@@ -64,7 +64,10 @@ struct Entry: Decodable, Sendable {
 /// A Wikipedia photo with the credit its licence requires.
 struct WikiPhoto: Equatable, Sendable {
     let imageURL: URL
+    /// The Wikipedia article.
     let pageURL: URL
+    /// The photo's own page, which has its full credit.
+    let sourceURL: URL
     let author: String?
     let license: String
     let licenseURL: URL?

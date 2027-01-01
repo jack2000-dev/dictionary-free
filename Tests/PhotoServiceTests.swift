@@ -15,10 +15,19 @@ import Testing
         #expect(await service.photo(for: "bridge") == .photo(WikiPhoto(
             imageURL: try #require(URL(string: "https://upload.example/bridge.jpg")),
             pageURL: try #require(URL(string: "https://en.wikipedia.org/wiki/Bridge")),
+            sourceURL: try #require(URL(string: "https://commons.example/File:Bridge.jpg")),
             author: "Ann & Bob Ünal from <Flickr>",
             license: "CC BY-SA 3.0",
             licenseURL: URL(string: "https://creativecommons.org/licenses/by-sa/3.0/")
         )))
+    }
+
+    @Test func requiredCreditLineComesFirst() async throws {
+        guard case .photo(let photo) = await service.photo(for: "attribution") else {
+            Issue.record("No photo")
+            return
+        }
+        #expect(photo.author == "Ann - ann.example")
     }
 
     /// The stub only knows this title, so a badly encoded "+" or "&" fails.
@@ -44,7 +53,7 @@ private final class WikipediaStub: URLProtocol {
     }
 
     private static func file(_ credit: String, image: String = "https://upload.example/bridge.jpg") -> String {
-        #"{"query":{"pages":[{"missing":true,"imageinfo":[{"thumburl":"\#(image)","extmetadata":\#(credit)}]}]}}"#
+        #"{"query":{"pages":[{"missing":true,"imageinfo":[{"thumburl":"\#(image)","descriptionurl":"https://commons.example/File:Bridge.jpg","extmetadata":\#(credit)}]}]}}"#
     }
 
     private static let credit = #"""
@@ -68,6 +77,8 @@ private final class WikipediaStub: URLProtocol {
         "unsafe image": article(#""pageimage":"U.jpg""#),
         "File:U.jpg": file(credit, image: "ftp://upload.example/bridge.jpg"),
         "offline later": article(#""pageimage":"Offline.jpg""#),
+        "attribution": article(#""pageimage":"A.jpg""#),
+        "File:A.jpg": file(#"{"Artist":{"value":"Ann"},"Attribution":{"value":"Ann - ann.example"},"LicenseShortName":{"value":"CC BY 3.0"}}"#),
         "not json": "<html>",
     ]
 

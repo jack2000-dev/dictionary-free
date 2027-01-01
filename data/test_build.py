@@ -43,6 +43,44 @@ class FieldTests(unittest.TestCase):
         text = "From Middle English runnen,\nyronne (“to run”).\nCognates\nDutch rennen"
         self.assertEqual(build.clean_origin(text, "run"), "From Middle English runnen, yronne (“to run”).")
 
+    def test_origin_has_no_proto_indo_european_heading(self):
+        self.assertEqual(build.clean_origin("PIE word\n *swé\nFrom Latin.", "x"), "From Latin.")
+        self.assertEqual(build.clean_origin("From orphan + -hood.\nPIE word *h₃órbʰos", "x"), "From orphan + -hood.")
+
+    def test_stray_markup_is_removed(self):
+        for text, expected in {
+            "bigger than [[normal].": "bigger than normal.",
+            "in [[layman's terms|plain words]].": "in plain words.",
+            "a sex position]] where": "a sex position where",
+            "the creative] process": "the creative process",
+            "{{nautical (US) A fathom": "(US) A fathom",
+            "{{transitive} (informal) If": "(informal) If",
+            "x needs y. {{ant|independence}": "x needs y.",
+            "in full bloom .": "in full bloom.",
+            "[with to] I like to listen.": "[with to] I like to listen.",
+        }.items():
+            with self.subTest(text):
+                self.assertEqual(build.strip_markup(text), expected)
+
+    def test_placeholders_are_dropped_or_completed(self):
+        self.assertEqual(build.simple_gloss(": This short section needs someone to add to it.", "ill"), "")
+        self.assertEqual(build.simple_gloss(":Template:third persons singular of", "fatigues"), "")
+        self.assertEqual(
+            build.simple_gloss(":Template:unsure of", "shan't"), "The negative form of shall; shall not."
+        )
+
+    def test_sometimes_offensive_is_not_offensive(self):
+        self.assertTrue(build.is_offensive_sense(["offensive"]))
+        self.assertFalse(build.is_offensive_sense(["offensive", "sometimes"]))
+        self.assertFalse(build.is_offensive_sense(["offensive", "possibly"]))
+        self.assertTrue(build.is_offensive_sense(["offensive", "sometimes", "vulgar"]))
+
+    def test_profanity_matches_crude_words_only(self):
+        for text in ("fuckin' bitch", "To fist-fuck.", "Bullshit!", "two whores"):
+            self.assertTrue(build.PROFANITY.search(text), text)
+        for text in ("He mishit the ball.", "Scunthorpe", "shiitake", "a niggardly sum", "a cocktail", "pussycat"):
+            self.assertFalse(build.PROFANITY.search(text), text)
+
     def test_long_origin_ends_at_a_sentence(self):
         sentence = "From Latin, cf. Greek, by J. Smith."
         text = sentence + " Then, e.g. " + "word " * 200
@@ -113,10 +151,34 @@ class DatabaseTests(unittest.TestCase):
         stored = json.dumps(self.entries)
         self.assertNotIn("needs someone to add", stored)
         self.assertNotIn("QUOTATION TEXT REMOVED", stored)
-        self.assertTrue(any("x" in part for entry in self.entries for part in entry["p"]))
+        self.assertTrue(any("x" in part for entry in self.entries for part in entry.get("p", [])))
+
+    def test_grammar_words(self):
+        for word, part in {
+            "the": "determiner", "and": "conjunction", "because": "conjunction", "with": "preposition",
+            "she": "pronoun", "everyone": "pronoun", "should": "verb", "isn't": "verb", "it's": "contraction",
+        }.items():
+            with self.subTest(word):
+                entry = self.entries[self.ids[word]]
+                self.assertEqual(entry["m"][0]["p"], part)
+                self.assertNotIn("p", entry)
+                self.assertTrue(entry["i"])
+        first = self.database.execute("SELECT display FROM word WHERE key GLOB 'the*' ORDER BY rank DESC").fetchone()
+        self.assertEqual(first, ("the",))
+
+    def test_crude_text_is_not_shown_under_other_words(self):
+        for _, _, display, flags in self.words:
+            if flags & build.OFFENSIVE or build.PROFANITY.search(display):
+                continue
+            entry = self.entries[self.ids[display]]
+            texts = [text for group in entry.get("m", []) for d in group["d"] for text in [d["t"], *d.get("e", [])]]
+            for part in entry.get("p", []):
+                texts += part.get("x", []) + [text for sense in part["s"] for text in sense.get("e", [])]
+            for text in texts:
+                self.assertFalse(build.PROFANITY.search(text), (display, text))
 
     def test_offensive_flags(self):
-        for word, expected in {"fuck": 1, "bitch": 1, "cock": 0, "queer": 0, "free": 0}.items():
+        for word, expected in {"fuck": 1, "bitch": 1, "holy shit": 1, "cock": 0, "queer": 0, "free": 0}.items():
             with self.subTest(word):
                 self.assertEqual(self.flags(word) & build.OFFENSIVE, expected)
 
@@ -125,7 +187,7 @@ class DatabaseTests(unittest.TestCase):
         for _, _, display, flags in self.words:
             if flags & build.OFFENSIVE:
                 continue
-            for part in self.entries[self.ids[display]]["p"]:
+            for part in self.entries[self.ids[display]].get("p", []):
                 for sense in part["s"]:
                     listed = {word for field in "sar" for word in sense.get(field, [])}
                     self.assertFalse(listed & offensive, display)

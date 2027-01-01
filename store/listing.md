@@ -19,9 +19,9 @@ english,thesaurus,synonym,antonym,meaning,definition,vocabulary,word,ipa,etymolo
 
 A fast, quiet English dictionary that works without the internet.
 
-Type a few letters and the word is there. Each page starts with a meaning in simple English, then gives you as much detail as you want.
+Type a few letters and the word is there. Common words start with a meaning in simple English, and every word has as much detail as you want.
 
-- Simple meanings and full definitions for over 125,000 words and phrases
+- Over 125,000 words and phrases, with simple meanings for more than 20,000 common ones
 - Examples, synonyms, antonyms and related words
 - American and British pronunciation in IPA where available
 - The origin of words

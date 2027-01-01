@@ -5,6 +5,9 @@ struct PhotoService: Sendable {
     private static let defaultSession: URLSession = {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 10
+        // Wikipedia sets a cookie with a unique ID that lasts a year.
+        configuration.httpCookieStorage = nil
+        configuration.httpCookieAcceptPolicy = .never
         return URLSession(configuration: configuration)
     }()
 
@@ -34,23 +37,32 @@ struct PhotoService: Sendable {
                 "prop": "imageinfo",
                 "iiprop": "url|extmetadata",
                 "iiurlwidth": "640",
-                "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl",
+                "iiextmetadatafilter": "Artist|Attribution|LicenseShortName|LicenseUrl",
             ])
             guard let image = file?.imageinfo?.first, let imageURL = Self.secureURL(image.thumburl),
+                  let sourceURL = Self.secureURL(image.descriptionurl),
                   let license = (image.credit?.license?.value).map(Self.plainText), !license.isEmpty
             else { return .none }
 
-            let author = (image.credit?.artist?.value).map(Self.plainText) ?? ""
+            // Attribution is the exact credit line that some authors require.
+            let credits = [image.credit?.attribution, image.credit?.artist]
+            let author = credits.compactMap { $0.map { Self.plainText($0.value) } }.first { !$0.isEmpty }
             return .photo(WikiPhoto(
                 imageURL: imageURL,
                 pageURL: pageURL,
-                author: author.isEmpty ? nil : author,
+                sourceURL: sourceURL,
+                author: author,
                 license: license,
                 licenseURL: Self.secureURL(image.credit?.licenseURL?.value)
             ))
         } catch {
             return .failed
         }
+    }
+
+    /// The image file, or nil if the network failed.
+    func imageData(for photo: WikiPhoto) async -> Data? {
+        try? await load(photo.imageURL)
     }
 
     private func page(_ parameters: [String: String]) async throws -> Response.Page? {
@@ -63,12 +75,17 @@ struct PhotoService: Sendable {
         // URLComponents leaves "+" alone, and servers read it as a space.
         components.percentEncodedQuery = components.percentEncodedQuery?.replacing("+", with: "%2B")
 
-        var request = URLRequest(url: components.url!)
+        let data = try await load(components.url!)
+        return try JSONDecoder().decode(Response.self, from: data).query.pages.first
+    }
+
+    private func load(_ url: URL) async throws -> Data {
+        var request = URLRequest(url: url)
         request.setValue("DictionaryFree/1.0 (https://github.com/jack2000-dev/dictionary-free)",
                          forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return try JSONDecoder().decode(Response.self, from: data).query.pages.first
+        return data
     }
 
     /// Many licence links still use http, although their sites support https.
@@ -116,13 +133,15 @@ private struct Response: Decodable {
 
     struct Image: Decodable {
         let thumburl: String?
+        let descriptionurl: String?
         let credit: Credit?
 
-        enum CodingKeys: String, CodingKey { case thumburl, credit = "extmetadata" }
+        enum CodingKeys: String, CodingKey { case thumburl, descriptionurl, credit = "extmetadata" }
 
         init(from decoder: any Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             thumburl = try values.decodeIfPresent(String.self, forKey: .thumburl)
+            descriptionurl = try values.decodeIfPresent(String.self, forKey: .descriptionurl)
             // Wikipedia sends an empty array instead of an object when a file has no credit.
             credit = try? values.decode(Credit.self, forKey: .credit)
         }
@@ -132,11 +151,12 @@ private struct Response: Decodable {
         struct Field: Decodable { let value: String }
 
         let artist: Field?
+        let attribution: Field?
         let license: Field?
         let licenseURL: Field?
 
         enum CodingKeys: String, CodingKey {
-            case artist = "Artist", license = "LicenseShortName", licenseURL = "LicenseUrl"
+            case artist = "Artist", attribution = "Attribution", license = "LicenseShortName", licenseURL = "LicenseUrl"
         }
     }
 

@@ -11,11 +11,13 @@ Test fixture:
     --min-words 150 --out data/fixtures/fixture.sqlite
 """
 import argparse
+import collections
 import csv
 import datetime
 import gzip
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -31,14 +33,21 @@ OFFENSIVE, PHOTO = 1, 2
 
 WORDNET_POS = {"n": "noun", "v": "verb", "a": "adjective", "s": "adjective", "r": "adverb"}
 WIKTIONARY_POS = {"noun": "noun", "name": "noun", "verb": "verb", "adj": "adjective", "adv": "adverb"}
+# Every code must be listed, so that an unknown one stops the build instead of reaching the app.
 SIMPLE_POS = WIKTIONARY_POS | {
     "prep": "preposition", "pron": "pronoun", "conj": "conjunction", "det": "determiner",
-    "intj": "interjection", "abbrev": "abbreviation",
+    "intj": "interjection", "abbrev": "abbreviation", "contraction": "contraction",
+    "phrase": "phrase", "symbol": "symbol", "prefix": "prefix", "suffix": "suffix",
 }
 OFFENSIVE_TAGS = {"vulgar", "offensive", "slur"}
 UNSUITABLE_EXAMPLE_TAGS = OFFENSIVE_TAGS | {"derogatory"}
 # Simple Wiktionary tags are free text, such as "often offensive" or "derogatory, racial slur".
 UNSUITABLE_SIMPLE_TAG = re.compile(r"vulgar|offensive|slur|derogatory|taboo", re.IGNORECASE)
+PROFANITY = re.compile(
+    r"\b(?:\w*fuck\w*|(?:\w*[^\Wmi])?shit(?:s|ty|ting|head|hole)?|cunts?|nigg(?:er|a)s?|bitch(?:es|y)?|whores?|sluts?"
+    r"|faggots?|cocksuck\w*|(?:ass|arse)holes?|dickheads?|wank(?:er|ers|ing|s)?|twats?|blow ?jobs?|pussy|tits)\b",
+    re.IGNORECASE,
+)
 OFFENSIVE_DEFINITION = re.compile(r"ethnic slur|offensive term|obscene")
 FORM_TAGS = {"plural", "past", "participle", "present", "third-person", "comparative", "superlative"}
 PHOTO_TOPICS = {"noun.animal", "noun.plant", "noun.food", "noun.artifact", "noun.object", "noun.substance"}
@@ -93,7 +102,18 @@ def load_wordnet(path):
     return entries, synsets
 
 
-def load_simple(path, headwords):
+def simple_gloss(text, word):
+    """Returns the cleaned text, or "" for a placeholder."""
+    # The template for negative forms is broken on Simple Wiktionary for some words, such as "isn't".
+    if text.startswith(":Template:unsure") and word.endswith("n't"):
+        base = {"shan't": "shall"}.get(word, word[:-3])
+        return f"The negative form of {base}; {base} not."
+    if "needs someone to add" in text or "Template:" in text:
+        return ""
+    return strip_markup(text)
+
+
+def load_simple(path, headwords, grammar):
     """Returns word -> {"m": simple meanings by part of speech, "sounds": [...]}."""
     words = {}
     with gzip.open(path, "rt", encoding="utf-8") as lines:
@@ -103,14 +123,16 @@ def load_simple(path, headwords):
                 continue
             word = words.setdefault(record["word"], {"m": {}, "sounds": []})
             word["sounds"] += record.get("sounds", [])
-            part = SIMPLE_POS.get(record["pos"], record["pos"])
+            part = SIMPLE_POS[record["pos"]]
+            if part in ("preposition", "determiner"):
+                part = grammar.get(record["word"]) or part
             for sense in record.get("senses", []):
-                text = clean((sense.get("glosses") or [""])[-1])
-                if not text or "needs someone to add" in text:
+                text = simple_gloss(clean((sense.get("glosses") or [""])[-1]), record["word"])
+                if not text:
                     continue
                 examples = []
                 if not any(UNSUITABLE_SIMPLE_TAG.search(tag) for tag in sense.get("raw_tags", []) + sense.get("tags", [])):
-                    examples = unique(clean(e["text"]) for e in sense.get("examples", []) if e.get("text", "").strip())
+                    examples = unique(strip_markup(e["text"]) for e in sense.get("examples", []) if e.get("text", "").strip())
                 definitions = word["m"].setdefault(part, [])
                 if all(definition["t"] != text for definition in definitions):
                     definitions.append(compact(t=text, e=examples))
@@ -143,7 +165,7 @@ def load_wiktionary(path, headwords):
             for sense in record.get("senses", []):
                 tags = sense.get("tags", [])
                 word["senses"] += 1
-                word["offensive"] += not OFFENSIVE_TAGS.isdisjoint(tags)
+                word["offensive"] += is_offensive_sense(tags)
                 part = WIKTIONARY_POS.get(record.get("pos"))
                 if part and UNSUITABLE_EXAMPLE_TAGS.isdisjoint(tags):
                     word["examples"].setdefault(part, []).extend(usage_examples(sense))
@@ -153,13 +175,29 @@ def load_wiktionary(path, headwords):
 def usage_examples(sense):
     """Only invented examples. Quotations may be copyrighted, so they are never used."""
     return [
-        clean(example["text"])
+        strip_markup(example["text"])
         for example in sense.get("examples", [])
         if example.get("type") == "example" and "ref" not in example and example.get("text", "").strip()
     ]
 
 
 # Fields
+
+def strip_markup(text):
+    """Removes wiki markup that the extraction left behind, mostly from links and templates with typing mistakes."""
+    text = re.sub(r"\{[{\[][^{}]*\}+|\{[^{}]*\}\}", "", text)
+    text = re.sub(r"\{\{\w*|\w*\}\}|^\}", "", text)
+    text = re.sub(r"\[\[(?:[^\[\]|]*\|)?([^\[\]]*)\]\]?", r"\1", text).replace("[[", "").replace("]]", "")
+    if text.count("[") != text.count("]"):
+        text = re.sub(r"[\[\]]", "", text)
+    return re.sub(r"\.? \.$", ".", clean(text))
+
+
+def is_offensive_sense(tags):
+    if "offensive" in tags and ("sometimes" in tags or "possibly" in tags):
+        tags = [tag for tag in tags if tag != "offensive"]
+    return not OFFENSIVE_TAGS.isdisjoint(tags)
+
 
 def is_ipa(sound):
     ipa = sound.get("ipa", "")
@@ -202,10 +240,8 @@ def clean_origin(text, word):
         if re.fullmatch(r"cognates(, etc\.?)?:?", line, re.IGNORECASE):
             lines = lines[:index]
             break
-    # A heading used for words from Proto-Indo-European, followed by the root on its own line.
-    if lines[:1] == ["PIE word"]:
-        lines = lines[2:]
-    return shorten(clean(" ".join(lines)))
+    # "PIE word *swé" is a heading for words from Proto-Indo-European, not part of a sentence.
+    return shorten(clean(re.sub(r"PIE word(?: \*\S+)+", "", clean(" ".join(lines)))))
 
 
 def shorten(text):
@@ -234,7 +270,7 @@ def definition(synset):
     return clean("; ".join(synset["definition"]))
 
 
-def build_sense(word, sense, synsets, sense_words, allowed):
+def build_sense(word, sense, synsets, sense_words, allowed, suitable):
     synset = synsets[sense["synset"]]
     synonyms = [member for member in synset["members"] if member != word and allowed(member)]
     antonyms = unique(
@@ -249,16 +285,37 @@ def build_sense(word, sense, synsets, sense_words, allowed):
     )
     return compact(
         t=definition(synset),
-        e=wordnet_examples(synset)[:2],
+        e=suitable(wordnet_examples(synset))[:2],
         s=synonyms[:8],
         a=[antonym for antonym in antonyms if allowed(antonym)],
         r=[member for member in related if member != word and member not in synonyms and allowed(member)][:12],
     )
 
 
-def rank(word, parts, synsets, in_simple):
+def count_words(synsets):
+    """Counts the words in WordNet's own texts, which shows how common a grammar word is."""
+    return collections.Counter(
+        word
+        for synset in synsets.values()
+        for text in [definition(synset), *wordnet_examples(synset)]
+        for word in re.findall(r"[a-z']+", text.lower())
+    )
+
+
+def grammar_rank(word, simple, counts):
+    """Ranks a word that WordNet lacks by its simple meanings, plus up to about 500 for very common words."""
+    definitions = [definition for group in simple["m"].values() for definition in group]
+    examples = sum(len(definition.get("e", [])) for definition in definitions)
+    return base_rank(word, len(definitions), examples, True) + round(100 * math.log10(1 + counts[word.lower()]))
+
+
+def wordnet_rank(word, parts, synsets, in_simple):
     senses = sum(len(senses) for senses in parts.values())
     examples = sum(len(synsets[s["synset"]].get("example", [])) for senses in parts.values() for s in senses)
+    return base_rank(word, senses, examples, in_simple)
+
+
+def base_rank(word, senses, examples, in_simple):
     return (
         100 * in_simple + 20 * min(senses, 20) + 5 * min(examples, 20) - 3 * len(word)
         - 60 * (" " in word) - 80 * word[0].isupper() - 200 * (not word[0].isalpha())
@@ -268,6 +325,8 @@ def rank(word, parts, synsets, in_simple):
 def is_offensive(parts, synsets, wiktionary):
     if wiktionary and wiktionary["offensive"] and 2 * wiktionary["offensive"] >= wiktionary["senses"]:
         return True
+    if not parts:
+        return False
     first = next(iter(parts.values()))[0]
     return bool(OFFENSIVE_DEFINITION.search(definition(synsets[first["synset"]])))
 
@@ -285,6 +344,12 @@ def form_keys(word, entry, wiktionary):
 def load_overrides(path):
     with open(path, encoding="utf-8", newline="") as file:
         return {row["word"]: row["offensive"] == "1" for row in csv.DictReader(file)}
+
+
+def load_grammar(path):
+    """Returns word -> part of speech that replaces Simple Wiktionary's "preposition" or "determiner", or ""."""
+    with open(path, encoding="utf-8", newline="") as file:
+        return {row["word"]: row["part"] for row in csv.DictReader(file)}
 
 
 def load_photo_deny(path):
@@ -336,8 +401,12 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
     entries, synsets = load_wordnet(oewn)
     if len(entries) < min_words:
         raise BuildError(f"Only {len(entries)} words, expected at least {min_words}")
+    grammar = load_grammar(DATA / "grammar_words.csv")
+    simple_words = load_simple(simple, entries.keys() | grammar.keys(), grammar)
+    # WordNet has no grammar words, such as "the". They have simple meanings but no full definitions.
+    added = [word for word in grammar if word not in entries and simple_words.get(word, {}).get("m")]
+    entries.update((word, {}) for word in added)
     drawings = load_visuals(visuals, entries)
-    simple_words = load_simple(simple, entries)
     wiktionary_words = load_wiktionary(wiktionary, entries)
     overrides = load_overrides(DATA / "sensitive_overrides.csv")
     photo_deny = load_photo_deny(DATA / "photo_deny.txt")
@@ -351,6 +420,13 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
     sense_words = {
         sense["id"]: word for word, groups in parts.items() for senses in groups.values() for sense in senses
     }
+
+    counts = count_words(synsets)
+
+    def rank(word):
+        if parts[word]:
+            return wordnet_rank(word, parts[word], synsets, word in simple_words)
+        return grammar_rank(word, simple_words[word], counts)
 
     def flags(word):
         if word in offensive:
@@ -367,19 +443,31 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
         def allowed(other):
             return not (unflagged and other in offensive)
 
+        def suitable(texts):
+            # "bitchy" has no offensive flag, but its own meanings must be able to name it.
+            if not unflagged or PROFANITY.search(word):
+                return texts
+            return [text for text in texts if not PROFANITY.search(text)]
+
+        simple_parts = {}
+        for part, definitions in from_simple["m"].items():
+            kept = [compact(t=d["t"], e=suitable(d.get("e", []))) for d in definitions if suitable([d["t"]])]
+            if kept:
+                simple_parts[part] = kept
+
         full = []
         for part, senses in parts[word].items():
-            built = [build_sense(word, sense, synsets, sense_words, allowed) for sense in senses]
+            built = [build_sense(word, sense, synsets, sense_words, allowed, suitable) for sense in senses]
             extra = []
-            if not any("e" in sense for sense in built + from_simple["m"].get(part, [])):
+            if not any("e" in sense for sense in built + simple_parts.get(part, [])):
                 extra = [
-                    example for example in unique(from_wiktionary["examples"].get(part, []))
+                    example for example in suitable(unique(from_wiktionary["examples"].get(part, [])))
                     if all(map(allowed, re.findall(r"[\w'-]+", example.lower())))
                 ][:2]
             full.append(compact(p=part, s=built, x=extra))
         return compact(
             i=choose_ipa(from_wiktionary["sounds"], from_simple["sounds"], wordnet_sounds(entries[word])),
-            m=[{"p": part, "d": definitions} for part, definitions in from_simple["m"].items()],
+            m=[{"p": part, "d": definitions} for part, definitions in simple_parts.items()],
             p=full,
             o=from_wiktionary["origins"],
             v=drawings.get(word),
@@ -400,7 +488,7 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
             ("source_wiktionary", describe(wiktionary)),
         ])
         database.executemany("INSERT INTO word VALUES(?, ?, ?, ?, ?)", (
-            (index, key, word, rank(word, parts[word], synsets, word in simple_words), flags(word))
+            (index, key, word, rank(word), flags(word))
             for index, (key, word) in enumerate(order)
         ))
         database.executemany("INSERT INTO form VALUES(?, ?)", (
@@ -428,6 +516,7 @@ def build(oewn, simple, wiktionary, out, visuals, min_words, max_bytes):
         f"{len(order)} words, {size / 1e6:.1f} MB, {len(simple_words)} in Simple Wiktionary, "
         f"{len(wiktionary_words)} in Wiktionary, {len(offensive)} offensive, {len(drawings)} drawings"
     )
+    print(f"Grammar words ({len(added)} of {len(grammar)}):", "; ".join(added))
     # For review: correct mistakes in sensitive_overrides.csv.
     print("Offensive:", "; ".join(sorted(offensive)))
 

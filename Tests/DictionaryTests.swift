@@ -65,6 +65,17 @@ private let hasFullDictionary = wordCount >= 125_000
         }
     }
 
+    @Test(arguments: ["come", "came", "bitches", "fucks"])
+    func formNeverLeadsToAnOffensiveWord(_ form: String) async throws {
+        #expect(!(try await store.search(form)).contains { $0.isOffensive })
+    }
+
+    @Test(arguments: ["the", "because", "with", "she", "should", "isn't"])
+    func grammarWordsExist(_ word: String) async throws {
+        #expect(try await store.search(word).first?.display == word)
+        #expect(try await entry(word).simple?.isEmpty == false)
+    }
+
     @Test func entriesHaveTheirContent() async throws {
         let lucid = try await entry("lucid")
         #expect(lucid.pronunciations?.first?.text != nil)

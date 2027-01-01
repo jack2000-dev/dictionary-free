@@ -121,7 +121,7 @@ final class DictionaryFreeUITests: XCTestCase {
 
     @MainActor func testContactSheet() {
         let app = launch(extraArguments: ["-contactSheet"])
-        // The full database has 128,063 entries to read first.
+        // The full database has over 128,000 entries to read first.
         let range = element("contactSheetRange", in: app)
         XCTAssertTrue(range.waitForExistence(timeout: 180))
         let next = app.buttons["Next"]
