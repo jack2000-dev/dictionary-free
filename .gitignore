@@ -1,0 +1,10 @@
+.DS_Store
+*.xcodeproj
+build/
+DerivedData/
+*.xcresult
+__pycache__/
+*.pyc
+App/Resources/dictionary.sqlite
+/dictionary.sqlite
+.cache/

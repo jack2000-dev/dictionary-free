@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+      - run: brew install xcodegen
+      - run: scripts/fetch-data.sh
+      - run: xcodegen
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test -project DictionaryFree.xcodeproj -scheme DictionaryFree \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -derivedDataPath build/dd -resultBundlePath build/Test.xcresult \
+            -parallel-testing-enabled NO | tee build-test.log | xcbeautify --renderer github-actions
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/Test.xcresult --output-path build/screenshots
+      - name: Measure release size
+        run: |
+          set -o pipefail
+          xcodebuild build -project DictionaryFree.xcodeproj -scheme DictionaryFree -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/release CODE_SIGNING_ALLOWED=NO | xcbeautify --quiet
+          cd build/release/Build/Products/Release-iphoneos
+          zip -qr9 DictionaryFree.zip DictionaryFree.app
+          du -sk DictionaryFree.app
+          size=$(stat -f %z DictionaryFree.zip)
+          echo "Estimated download: $((size / 1000000)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ $size -lt 50000000 ]]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-log
+          path: build-test.log
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m unittest discover data

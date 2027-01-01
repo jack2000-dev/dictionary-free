@@ -1,0 +1,74 @@
+name: DictionaryFree
+options:
+  bundleIdPrefix: io.github.jack2000-dev
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  DictionaryFree:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - "Resources/dictionary.sqlite"
+          - "**/.gitkeep"
+      - path: App/Resources/dictionary.sqlite
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jack2000-dev.dictionaryfree
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Dictionary
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  DictionaryFreeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+        excludes: ["**/.gitkeep"]
+      - path: data/fixtures/keys.json
+        buildPhase: resources
+    dependencies:
+      - target: DictionaryFree
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jack2000-dev.dictionaryfree.tests
+  DictionaryFreeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+        excludes: ["**/.gitkeep"]
+    dependencies:
+      - target: DictionaryFree
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jack2000-dev.dictionaryfree.uitests
+schemes:
+  DictionaryFree:
+    build:
+      targets:
+        DictionaryFree: all
+        DictionaryFreeTests: [test]
+        DictionaryFreeUITests: [test]
+    test:
+      config: Debug
+      targets: [DictionaryFreeTests, DictionaryFreeUITests]
+    archive:
+      config: Release

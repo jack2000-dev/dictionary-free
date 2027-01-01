@@ -1,0 +1,31 @@
+name: Build data
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download sources
+        run: |
+          mkdir -p .cache && cd .cache
+          get() { curl --fail --location --silent --show-error --retry 5 -C - -o "$1" "$2"; }
+          get oewn.zip https://en-word.net/static/english-wordnet-2026-json.zip
+          get simple.jsonl.gz https://kaikki.org/dictionary/downloads/simple/simple-extract.jsonl.gz
+          get wiktionary.jsonl.gz https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+      - name: Build
+        run: |
+          python3 data/build.py --oewn .cache/oewn.zip --simple .cache/simple.jsonl.gz \
+            --wiktionary .cache/wiktionary.jsonl.gz --out dictionary.sqlite
+          ls -l dictionary.sqlite
+          shasum -a 256 dictionary.sqlite | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view data-v1 >/dev/null 2>&1 || gh release create data-v1 --latest=false \
+            --title "Dictionary data v1" --notes "Dictionary database, CC BY-SA 4.0. Credits: DATA_LICENSE.md"
+          gh release upload data-v1 dictionary.sqlite --clobber
