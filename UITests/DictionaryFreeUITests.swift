@@ -223,6 +223,10 @@ final class DictionaryFreeUITests: XCTestCase {
     }
 
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
+        // A new simulator shows system notifications that would cover the app.
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .otherElements["NotificationShortLookView"].firstMatch
+        _ = banner.waitForNonExistence(timeout: Self.timeout)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
